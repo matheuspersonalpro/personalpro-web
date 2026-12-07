@@ -20,9 +20,9 @@ import JsonLd from '@/components/JsonLd';
 import { CREF } from './dados';
 
 export const metadata = {
-  metadataBase: new URL('https://personalpro.app.br'),
+  metadataBase: new URL('https://personalx.app.br'),
   // Só em português (atende só no Brasil): canonical sem hreflang.
-  alternates: { canonical: 'https://personalpro.app.br/treine/' },
+  alternates: { canonical: 'https://personalx.app.br/treine/' },
   title: 'Treine com Matheus Barbosa | Consultoria online',
   description:
     'Consultoria online de musculação, corrida e ciclismo. Treino no aplicativo, com vídeo de execução. Sem fidelidade.',
@@ -56,12 +56,12 @@ export const metadata = {
 const JSON_LD = {
   '@context': 'https://schema.org',
   '@type': 'Service',
-  '@id': 'https://personalpro.app.br/treine/#consultoria',
+  '@id': 'https://personalx.app.br/treine/#consultoria',
   name: 'Consultoria online com Matheus Barbosa',
   serviceType: 'Consultoria online de musculação, corrida e ciclismo',
   description: metadata.description,
-  url: 'https://personalpro.app.br/treine/',
-  image: 'https://personalpro.app.br/og-treine-v3.jpg',
+  url: 'https://personalx.app.br/treine/',
+  image: 'https://personalx.app.br/og-treine-v3.jpg',
   areaServed: { '@type': 'Country', name: 'Brasil' },
   availableLanguage: 'pt-BR',
   provider: {

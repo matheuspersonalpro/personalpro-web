@@ -13,12 +13,12 @@
 
 ## Pages
 
-- [Home (Portuguese)](https://personalpro.app.br/): overview of the app for personal trainers
-- [Home (English)](https://personalpro.app.br/en/)
-- [Home (Spanish)](https://personalpro.app.br/es/)
-- [Online coaching with Matheus (Brazil, Portuguese)](https://personalpro.app.br/treine/): Matheus's own coaching service, a separate product from the app
-- [Privacy policy](https://personalpro.app.br/privacidade/) · [English](https://personalpro.app.br/en/privacy/) · [Spanish](https://personalpro.app.br/es/privacidad/)
-- [Terms of use](https://personalpro.app.br/termos/) · [English](https://personalpro.app.br/en/terms/) · [Spanish](https://personalpro.app.br/es/terminos/)
+- [Home (Portuguese)](https://personalx.app.br/): overview of the app for personal trainers
+- [Home (English)](https://personalx.app.br/en/)
+- [Home (Spanish)](https://personalx.app.br/es/)
+- [Online coaching with Matheus (Brazil, Portuguese)](https://personalx.app.br/treine/): Matheus's own coaching service, a separate product from the app
+- [Privacy policy](https://personalx.app.br/privacidade/) · [English](https://personalx.app.br/en/privacy/) · [Spanish](https://personalx.app.br/es/privacidad/)
+- [Terms of use](https://personalx.app.br/termos/) · [English](https://personalx.app.br/en/terms/) · [Spanish](https://personalx.app.br/es/terminos/)
 
 ## Download
 
