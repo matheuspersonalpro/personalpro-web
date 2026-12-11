@@ -170,7 +170,7 @@ function Check() {
 // nome. O botão abre o WhatsApp dele com tudo escrito. Com LINK_PAGAMENTO, o
 // botão principal vira "Assinar agora" (guarda as respostas e vai pro
 // pagamento) e o WhatsApp fica como opção logo abaixo.
-function Quiz({ preco }) {
+function Quiz({ preco, aoChegarNoResultado }) {
   const { vagas: VAGAS, temVaga: TEM_VAGA, precoMes: PRECO_MES } = preco;
   const [passo, setPasso] = useState(0);
   const [resp, setResp] = useState({});
@@ -179,6 +179,10 @@ function Quiz({ preco }) {
 
   const total = QUIZ.length;
   const noResultado = passo >= total;
+  // Avisa a página quando entra/sai do resultado: com LINK_PAGAMENTO, o link
+  // "Prefiro falar no WhatsApp" de fora some ali, pra não ficar empilhado com
+  // o "Prefiro conversar antes" de dentro.
+  useEffect(() => { aoChegarNoResultado?.(noResultado); }, [noResultado, aoChegarNoResultado]);
   const q = QUIZ[Math.min(passo, total - 1)];
   const textoDe = (k) => QUIZ.find((x) => x.k === k).ops.find((o) => o.v === resp[k])?.t;
 
@@ -348,6 +352,7 @@ function Quiz({ preco }) {
 
 export default function Treine() {
   const preco = useVagas();
+  const [quizPronto, setQuizPronto] = useState(false);
   const { vagas: VAGAS, restam: RESTAM, temVaga: TEM_VAGA, precoMes: PRECO_MES } = preco;
 
   // ── Fotos do topo ──────────────────────────────────────────────────────────
@@ -756,14 +761,16 @@ export default function Treine() {
               : '3 perguntas. As respostas vão direto pro meu WhatsApp.'}
           </p>
           <div className="mt-7">
-            <Quiz preco={preco} />
+            <Quiz preco={preco} aoChegarNoResultado={setQuizPronto} />
           </div>
-          <p className="mt-4 text-center text-sm text-ink-3">
-            <a href={LINK_WHATS_DIRETO}
-              className="font-semibold text-ink underline decoration-accent/60 underline-offset-4 transition hover:text-accent">
-              Prefiro falar no WhatsApp
-            </a>
-          </p>
+          {!(PAGA_NA_PAGINA && quizPronto) && (
+            <p className="mt-4 text-center text-sm text-ink-3">
+              <a href={LINK_WHATS_DIRETO}
+                className="font-semibold text-ink underline decoration-accent/60 underline-offset-4 transition hover:text-accent">
+                Prefiro falar no WhatsApp
+              </a>
+            </p>
+          )}
         </section>
 
         {/* ── O PLANO ──────────────────────────────────────────────────────────
