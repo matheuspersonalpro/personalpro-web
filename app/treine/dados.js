@@ -343,7 +343,7 @@ export const VAGAS_API = '';
 //
 // O valor do link é fixo no Asaas. Quando as vagas de lançamento acabarem e a
 // página passar a mostrar R$ 149,90, o link precisa ser trocado junto.
-export const LINK_PAGAMENTO = '';
+export const LINK_PAGAMENTO = 'https://www.asaas.com/000/c/9dgj8lnftim5qc42';
 
 export const SELOS_PLANO = [
   'Sem fidelidade',
