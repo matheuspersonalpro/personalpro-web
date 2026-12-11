@@ -324,6 +324,27 @@ export const CONSULTORIA = {
 // contador some sozinho.
 export const VAGAS = { total: 50, ocupadas: 10 };
 
+// Contador ao vivo (opcional). Se tiver uma URL aqui, a página busca
+// `{ ocupadas, total }` (JSON) ao abrir e usa no lugar de VAGAS acima. Se a
+// busca falhar ou vier número estranho, fica valendo o VAGAS daqui, então ele
+// continua precisando estar certo. A mesma regra vale pro que a URL devolve:
+// número REAL de alunos pagando, nunca arredondado.
+export const VAGAS_API = '';
+
+// ── PAGAR NA PÁGINA ──────────────────────────────────────────────────────────
+// Link de pagamento RECORRENTE do Asaas (mensal, Pix ou cartão), criado na
+// conta do Matheus com "URL de sucesso" = https://personalx.app.br/treine/obrigado/
+// Depende do lado do app (PersonalPro PR #1246), que recebe o pagamento e manda
+// o link de acesso pro e-mail usado no checkout.
+//
+// VAZIO = a página funciona exatamente como antes: o quiz termina no WhatsApp e
+// a cobrança vem depois, na conversa. Preenchido = o botão principal do quiz
+// vira "Assinar agora" e o WhatsApp vira a opção secundária.
+//
+// O valor do link é fixo no Asaas. Quando as vagas de lançamento acabarem e a
+// página passar a mostrar R$ 149,90, o link precisa ser trocado junto.
+export const LINK_PAGAMENTO = '';
+
 export const SELOS_PLANO = [
   'Sem fidelidade',
   '7 dias pra desistir',
@@ -406,8 +427,12 @@ export const SEMANA_EXEMPLO = {
 export const FAQ = [
   { q: 'Preciso de academia?', r: 'Não. Monto com academia completa, simples ou halteres em casa.' },
   { q: 'Tem fidelidade?', r: 'Não. É mensal: cancelou, o mês seguinte não é cobrado.' },
-  // Pergunta que o quiz levanta: "mandei a mensagem, já paguei?".
-  { q: 'Pago na hora?', r: 'Não. Você manda as respostas, a gente conversa, e só depois eu mando a cobrança.' },
+  // Pergunta que o quiz levanta: "mandei a mensagem, já paguei?". A resposta
+  // depende de LINK_PAGAMENTO: sem ele a cobrança vem depois da conversa; com
+  // ele, a pessoa assina na própria página. Os dois textos ficam aqui e a tela
+  // mostra só o que vale (`semLink` / `comLink`).
+  { q: 'Pago na hora?', r: 'Não. Você manda as respostas, a gente conversa, e só depois eu mando a cobrança.', semLink: true },
+  { q: 'Como eu pago?', r: 'Por Pix ou cartão, aqui mesmo na página. A cobrança é mensal e recorrente, e você cancela quando quiser. Se preferir conversar antes, me chama no WhatsApp.', comLink: true },
   { q: 'Corrida e ciclismo custam à parte?', r: 'Não. Entram no mesmo valor.' },
   { q: 'Sou iniciante. Serve?', r: 'Serve. O ponto de partida é o seu.' },
   { q: 'As fotos são obrigatórias?', r: 'São. Sem elas o ajuste vira chute. Ficam no app, só entre você e eu.' },
