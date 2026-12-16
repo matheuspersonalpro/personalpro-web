@@ -17,7 +17,7 @@
       }
     ],
     "rewrites": [
-      { "source": "/p/**", "function": { "functionId": "paginaPublica", "region": "southamerica-east1" } }
+      { "regex": "^/[A-Za-z0-9-]+/?(?:(?:obrigado|evento)/?)?$", "function": { "functionId": "paginaPublica", "region": "southamerica-east1" } }
     ]
   }
 }
