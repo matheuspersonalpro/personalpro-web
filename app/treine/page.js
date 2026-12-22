@@ -6,6 +6,10 @@
 // propósito: cobrança dentro do app pode ser enquadrada pela Apple como compra
 // digital.
 //
+// 12/2026: com LINK_PAGAMENTO preenchido (dados.js), o quiz também deixa
+// ASSINAR ali mesmo (link recorrente do Asaas, Pix ou cartão), com o WhatsApp
+// como segunda opção; quem paga volta em /treine/obrigado/. Vazio, nada muda.
+//
 // 25/10/2026, quarta forma desta página (aprovada pelo Gabriel e pelo Matheus
 // em cima dos rascunhos de celular):
 // - UM PLANO só, "Consultoria": R$ 109,90 nas primeiras 50 vagas (contador
@@ -32,8 +36,9 @@ import Image from 'next/image';
 import {
   WHATSAPP, CONSULTORIA, VAGAS, SELOS_PLANO, DEPOIMENTOS, TRANSFORMACOES, NUMEROS,
   PARA_VOCE, NAO_PARA_VOCE, FAQ, GARANTIAS, FOTOS_TOPO, TELAS_APP, CREF, CPF, CIDADE,
-  MINHA_PARTE, SUA_PARTE, PROTOCOLO_FOTOS, QUIZ, SEMANA_EXEMPLO,
+  MINHA_PARTE, SUA_PARTE, PROTOCOLO_FOTOS, QUIZ, SEMANA_EXEMPLO, LINK_PAGAMENTO, VAGAS_API,
 } from './dados';
+import { salvarRespostas } from './respostas';
 import { CURVA, prefereMenosMovimento, useNaTela, useArrastar } from './movimento';
 
 const TITULO_SECAO = 'text-3xl font-semibold tracking-tight sm:text-4xl';
@@ -49,9 +54,38 @@ const BOTAO_CINZA =
 // Tudo calculado de dados.js: mudou o número de vagas ou o preço lá, a página
 // inteira acompanha (cartão, quiz e mensagem do WhatsApp).
 const brl = (v) => `R$ ${v.toFixed(2).replace('.', ',')}`;
-const RESTAM = Math.max(0, VAGAS.total - VAGAS.ocupadas);
-const TEM_VAGA = RESTAM > 0;
-const PRECO_MES = TEM_VAGA ? CONSULTORIA.lancamento : CONSULTORIA.depois;
+function precoDe(vagas) {
+  const restam = Math.max(0, vagas.total - vagas.ocupadas);
+  const temVaga = restam > 0;
+  return { vagas, restam, temVaga, precoMes: temVaga ? CONSULTORIA.lancamento : CONSULTORIA.depois };
+}
+
+// Com VAGAS_API vazio (o normal), é só o VAGAS de dados.js, como sempre foi.
+// Com URL, busca `{ ocupadas, total }` ao abrir; qualquer falha ou número
+// estranho mantém o VAGAS de dados.js.
+function useVagas() {
+  const [vagas, setVagas] = useState(VAGAS);
+  useEffect(() => {
+    if (!VAGAS_API) return;
+    const ctl = new AbortController();
+    fetch(VAGAS_API, { signal: ctl.signal, cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        const total = Number(d?.total);
+        const ocupadas = Number(d?.ocupadas);
+        if (Number.isInteger(total) && Number.isInteger(ocupadas) && total > 0 && ocupadas >= 0) {
+          setVagas({ total, ocupadas: Math.min(ocupadas, total) });
+        }
+      })
+      .catch(() => {});
+    return () => ctl.abort();
+  }, []);
+  return precoDe(vagas);
+}
+
+// Pagar na página só quando existe o link (dados.js). Sem ele, tudo como antes.
+const PAGA_NA_PAGINA = Boolean(LINK_PAGAMENTO);
+const FAQ_VISIVEL = FAQ.filter((f) => (PAGA_NA_PAGINA ? !f.semLink : !f.comLink));
 
 // (19) 99798-4847, a partir dos dígitos do wa.me.
 const TELEFONE = (() => {
@@ -133,8 +167,11 @@ function Check() {
 // ── QUIZ ─────────────────────────────────────────────────────────────────────
 // Três perguntas, uma por vez; tocar na resposta já avança. O resultado mostra
 // a semana de EXEMPLO (e diz que é exemplo), o plano com o preço e o campo de
-// nome. O botão abre o WhatsApp dele com tudo escrito.
-function Quiz() {
+// nome. O botão abre o WhatsApp dele com tudo escrito. Com LINK_PAGAMENTO, o
+// botão principal vira "Assinar agora" (guarda as respostas e vai pro
+// pagamento) e o WhatsApp fica como opção logo abaixo.
+function Quiz({ preco, aoChegarNoResultado }) {
+  const { vagas: VAGAS, temVaga: TEM_VAGA, precoMes: PRECO_MES } = preco;
   const [passo, setPasso] = useState(0);
   const [resp, setResp] = useState({});
   const [nome, setNome] = useState('');
@@ -142,6 +179,10 @@ function Quiz() {
 
   const total = QUIZ.length;
   const noResultado = passo >= total;
+  // Avisa a página quando entra/sai do resultado: com LINK_PAGAMENTO, o link
+  // "Prefiro falar no WhatsApp" de fora some ali, pra não ficar empilhado com
+  // o "Prefiro conversar antes" de dentro.
+  useEffect(() => { aoChegarNoResultado?.(noResultado); }, [noResultado, aoChegarNoResultado]);
   const q = QUIZ[Math.min(passo, total - 1)];
   const textoDe = (k) => QUIZ.find((x) => x.k === k).ops.find((o) => o.v === resp[k])?.t;
 
@@ -157,9 +198,21 @@ function Quiz() {
   const semana = SEMANA_EXEMPLO[resp.obj === 'correr' ? 'endurance' : 'musculacao'][dias];
 
 
-  function enviar(e) {
+  // `modo`: 'pagar' (botão principal, só com LINK_PAGAMENTO) ou 'whats'.
+  function enviar(e, modo = PAGA_NA_PAGINA ? 'pagar' : 'whats') {
     e.preventDefault();
     if (!nome.trim()) return setErro('Escreve o seu nome pra eu saber com quem estou falando.');
+    if (modo === 'pagar') {
+      salvarRespostas({
+        nome: nome.trim(),
+        objetivo: textoDe('obj'),
+        dias: textoDe('dias'),
+        onde: textoDe('onde'),
+        plano: `${CONSULTORIA.nome} (${brl(PRECO_MES)}/mês)`,
+      });
+      window.location.href = LINK_PAGAMENTO;
+      return;
+    }
     const msg = [
       `Olá Matheus! Sou ${nome.trim()} e montei meu plano na sua página.`,
       '',
@@ -226,7 +279,9 @@ function Quiz() {
                 ))}
               </ul>
               <p className="mt-2 text-[13px] leading-snug text-ink-3">
-                É só um exemplo. O treino de verdade é montado por mim depois da conversa.
+                {PAGA_NA_PAGINA
+                  ? 'É só um exemplo. O treino de verdade eu monto pra você depois que você assina.'
+                  : 'É só um exemplo. O treino de verdade é montado por mim depois da conversa.'}
               </p>
             </div>
 
@@ -254,12 +309,29 @@ function Quiz() {
 
             {erro && <p role="alert" className="mt-3 rounded-[14px] bg-danger/[0.14] px-4 py-3 text-sm text-danger">{erro}</p>}
 
-            <button type="submit" className={`${BOTAO_LIMA} mt-4 h-14 w-full whitespace-nowrap px-4 text-[15px] sm:text-base`}>
-              Mandar pro Matheus no WhatsApp
-            </button>
-            <p className="mt-3 text-center text-[13px] text-ink-3">
-              Suas respostas vão junto na mensagem. Nada é cobrado agora.
-            </p>
+            {PAGA_NA_PAGINA ? (
+              <>
+                <button type="submit" className={`${BOTAO_LIMA} mt-4 h-14 w-full whitespace-nowrap px-4 text-[15px] sm:text-base`}>
+                  Assinar agora · {brl(PRECO_MES)}/mês
+                </button>
+                <p className="mt-3 text-center text-[13px] leading-snug text-ink-3">
+                  Pix ou cartão. Cobrança mensal recorrente, cancela quando quiser.
+                </p>
+                <button type="button" onClick={(e) => enviar(e, 'whats')}
+                  className="mx-auto mt-3 block min-h-11 px-3 text-sm font-semibold text-ink underline decoration-accent/60 underline-offset-4 transition hover:text-accent">
+                  Prefiro conversar antes
+                </button>
+              </>
+            ) : (
+              <>
+                <button type="submit" className={`${BOTAO_LIMA} mt-4 h-14 w-full whitespace-nowrap px-4 text-[15px] sm:text-base`}>
+                  Mandar pro Matheus no WhatsApp
+                </button>
+                <p className="mt-3 text-center text-[13px] text-ink-3">
+                  Suas respostas vão junto na mensagem. Nada é cobrado agora.
+                </p>
+              </>
+            )}
           </form>
         )}
       </div>
@@ -279,6 +351,10 @@ function Quiz() {
 }
 
 export default function Treine() {
+  const preco = useVagas();
+  const [quizPronto, setQuizPronto] = useState(false);
+  const { vagas: VAGAS, restam: RESTAM, temVaga: TEM_VAGA, precoMes: PRECO_MES } = preco;
+
   // ── Fotos do topo ──────────────────────────────────────────────────────────
   // 3 s por foto, a pedido dele: quem chega precisa ver que existem várias
   // ANTES de decidir rolar.
@@ -679,16 +755,22 @@ export default function Treine() {
         <section id="comecar" className="scroll-mt-6 pt-16 lg:pt-20">
           <p className={ROTULO}>Começar</p>
           <h2 className={`${TITULO_SECAO} mt-2`}>Seu plano em 1 minuto</h2>
-          <p className="mt-3 text-lg text-ink-2">3 perguntas. As respostas vão direto pro meu WhatsApp.</p>
-          <div className="mt-7">
-            <Quiz />
-          </div>
-          <p className="mt-4 text-center text-sm text-ink-3">
-            <a href={LINK_WHATS_DIRETO}
-              className="font-semibold text-ink underline decoration-accent/60 underline-offset-4 transition hover:text-accent">
-              Prefiro falar no WhatsApp
-            </a>
+          <p className="mt-3 text-lg text-ink-2">
+            {PAGA_NA_PAGINA
+              ? '3 perguntas. No fim, você assina aqui mesmo ou me chama no WhatsApp.'
+              : '3 perguntas. As respostas vão direto pro meu WhatsApp.'}
           </p>
+          <div className="mt-7">
+            <Quiz preco={preco} aoChegarNoResultado={setQuizPronto} />
+          </div>
+          {!(PAGA_NA_PAGINA && quizPronto) && (
+            <p className="mt-4 text-center text-sm text-ink-3">
+              <a href={LINK_WHATS_DIRETO}
+                className="font-semibold text-ink underline decoration-accent/60 underline-offset-4 transition hover:text-accent">
+                Prefiro falar no WhatsApp
+              </a>
+            </p>
+          )}
         </section>
 
         {/* ── O PLANO ──────────────────────────────────────────────────────────
@@ -878,7 +960,7 @@ export default function Treine() {
         <section className="pt-16 lg:pt-20">
           <h2 className={TITULO_SECAO}>Dúvidas</h2>
           <div className="mt-7 divide-y divide-white/[0.06] rounded-[22px] bg-surface px-5 sm:px-6">
-            {FAQ.map(({ q, r }) => (
+            {FAQ_VISIVEL.map(({ q, r }) => (
               <details key={q} className="duvida group py-5">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-lg font-semibold marker:hidden">
                   {q}
